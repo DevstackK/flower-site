@@ -1,95 +1,118 @@
-import { renderPage, renderHeader, NAV_ITEMS } from './s1_layout.js';
+import { getContent, validateInternalHref } from './s1_home.js';
 
-function headerOf(html) {
-  const m = html.match(/<header>[\s\S]*<\/header>/);
-  return m ? m[0] : '';
+const NS = 'http://www.w3.org/2000/svg';
+
+function el(tag, text, attrs) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (attrs) for (const k of Object.keys(attrs)) e.setAttribute(k, attrs[k]);
+  return e;
 }
 
-function row(parent, text) {
-  const p = document.createElement('p');
-  p.textContent = text;
-  parent.appendChild(p);
-  return p;
+function sv(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k of Object.keys(attrs || {})) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
 }
 
+function svg(label, box, cls) {
+  const s = sv('svg', { viewBox: box, role: 'img', 'aria-label': label, class: cls });
+  const t = sv('title', {}, s);
+  t.textContent = label;
+  return s;
+}
+
+function line(parent, d) {
+  sv('path', { d, class: 'line' }, parent);
+}
+
+function heroArt() {
+  const s = svg('Line drawing of a single tulip-like flower on a tall stem with two leaves', '0 0 400 400', 'art');
+  sv('rect', { x: 200, y: 30, width: 150, height: 190, rx: 14, class: 'block-sage' }, s);
+  sv('rect', { x: 40, y: 260, width: 140, height: 120, rx: 14, class: 'block-rose' }, s);
+  line(s, 'M215 360 L218 180 C220 150 224 130 226 110');
+  line(s, 'M226 110 C200 110 190 85 200 70 C215 75 225 90 226 110 Z');
+  line(s, 'M226 110 C250 110 262 85 252 70 C237 75 228 90 226 110 Z');
+  line(s, 'M226 110 C215 95 222 75 226 65 C232 75 238 95 226 110 Z');
+  line(s, 'M218 220 C225 190 250 170 280 160 C275 195 250 215 218 220 Z');
+  line(s, 'M216 270 C200 240 170 225 150 225 C150 255 180 280 216 270 Z');
+  return s;
+}
+
+function cardArt(i, label) {
+  const s = svg(label, '0 0 200 160', 'card-art');
+  if (i === 0) {
+    sv('rect', { x: 60, y: 20, width: 80, height: 100, rx: 10, class: 'block-sage' }, s);
+    line(s, 'M95 140 L97 70');
+    line(s, 'M97 70 C85 60 85 45 95 35 C105 45 108 60 97 70 Z');
+    line(s, 'M96 100 C85 90 80 85 80 78 C90 82 96 90 96 100 Z');
+  } else if (i === 1) {
+    sv('rect', { x: 60, y: 30, width: 80, height: 100, rx: 10, class: 'block-rose' }, s);
+    sv('circle', { cx: 100, cy: 55, r: 12, class: 'line' }, s);
+    line(s, 'M100 67 L99 140');
+    line(s, 'M88 55 L78 55 M112 55 L122 55 M100 43 L100 33');
+  } else {
+    sv('rect', { x: 55, y: 20, width: 90, height: 110, rx: 10, class: 'block-sage' }, s);
+    line(s, 'M85 140 C88 110 85 90 78 70');
+    line(s, 'M120 140 C122 115 125 95 128 75');
+    line(s, 'M122 100 C115 92 118 82 128 78 C130 88 128 95 122 100 Z');
+  }
+  return s;
+}
+
+function link(text, href, cls) {
+  return el('a', text, { href: validateInternalHref(href), class: cls });
+}
+
+function section(id, cls) {
+  return el('section', '', { 'aria-labelledby': id, class: cls });
+}
+
+/**
+ * Builds the home page inside the given element.
+ * @param {HTMLElement} root empty element to fill.
+ * @returns {void}
+ */
 export function mount(root) {
-  const h1 = document.createElement('h1');
-  h1.textContent = 'Shared layout template preview';
-  root.appendChild(h1);
+  const c = getContent();
+  document.title = 'Petale \u2013 Home';
+  const main = el('main', '', { id: 'main', class: 'home' });
 
-  const form = document.createElement('div');
-  const tl = document.createElement('label');
-  tl.setAttribute('for', 's1-title');
-  tl.textContent = 'Page title';
-  const ti = document.createElement('input');
-  ti.id = 's1-title';
-  ti.type = 'text';
-  ti.value = 'Welcome';
-  const ll = document.createElement('label');
-  ll.setAttribute('for', 's1-lang');
-  ll.textContent = 'Document language';
-  const li = document.createElement('input');
-  li.id = 's1-lang';
-  li.type = 'text';
-  li.value = 'en';
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.textContent = 'Build pages';
-  form.append(tl, ti, ll, li, btn);
-  root.appendChild(form);
+  const hero = section('home-title', 'hero');
+  const copy = el('div', '', { class: 'hero-copy' });
+  copy.append(el('p', c.eyebrow, { class: 'eyebrow' }));
+  copy.append(el('h1', c.title, { id: 'home-title' }));
+  copy.append(el('p', c.intro, { class: 'lead' }));
+  copy.append(link(c.galleryLabel, c.galleryHref, 'button'));
+  const panel = el('div', '', { class: 'hero-panel' });
+  panel.append(heroArt());
+  hero.append(copy, panel);
+  main.append(hero);
 
-  const status = document.createElement('p');
-  status.setAttribute('role', 'status');
-  root.appendChild(status);
-  const alert = document.createElement('p');
-  alert.setAttribute('role', 'alert');
-  root.appendChild(alert);
-  const out = document.createElement('div');
-  root.appendChild(out);
-
-  btn.addEventListener('click', () => {
-    out.textContent = '';
-    alert.textContent = '';
-    status.textContent = '';
-    try {
-      const pages = NAV_ITEMS.map((n) => renderPage({ id: n.id, title: ti.value + (n.id === 'gallery' ? ' gallery' : ''), body: 'Sample content', lang: li.value }));
-      pages.forEach((html, i) => {
-        const id = NAV_ITEMS[i].id;
-        const sec = document.createElement('section');
-        sec.setAttribute('aria-label', 'Built ' + id + ' page');
-        const h2 = document.createElement('h2');
-        h2.textContent = 'Built ' + id + ' page';
-        sec.appendChild(h2);
-        const lang = html.match(/<html lang="([^"]*)"/);
-        row(sec, 'html lang: ' + (lang ? lang[1] : 'none'));
-        row(sec, 'Landmarks: ' + ['header', 'nav', 'main', 'footer'].filter((t) => html.includes('<' + t)).join(', '));
-        const cur = html.match(/<a href="[^"]*" aria-current="page">([^<]*)<\/a>/);
-        row(sec, 'Current page: ' + (cur ? cur[1] : 'none'));
-        const pre = document.createElement('pre');
-        pre.textContent = html;
-        sec.appendChild(pre);
-        const nav = document.createElement('nav');
-        nav.setAttribute('aria-label', id + ' preview navigation');
-        const ul = document.createElement('ul');
-        NAV_ITEMS.forEach((item) => {
-          const l = document.createElement('li');
-          const a = document.createElement('a');
-          a.textContent = item.label;
-          a.setAttribute('href', item.href);
-          if (item.id === id) a.setAttribute('aria-current', 'page');
-          l.appendChild(a);
-          ul.appendChild(l);
-        });
-        nav.appendChild(ul);
-        sec.appendChild(nav);
-        out.appendChild(sec);
-      });
-      const same = headerOf(pages[0]).replace(/ aria-current="page"/g, '') === headerOf(pages[1]).replace(/ aria-current="page"/g, '');
-      status.textContent = same ? 'Home and gallery share the same header and navigation markup.' : 'Headers differ.';
-    } catch (e) {
-      alert.textContent = 'Error: ' + e.message;
-    }
+  const themes = section('themes-title', 'themes');
+  themes.append(el('p', c.themesEyebrow, { class: 'eyebrow' }));
+  themes.append(el('h2', c.themesHeading, { id: 'themes-title' }));
+  themes.append(el('p', c.themesIntro, { class: 'lead' }));
+  const grid = el('div', '', { class: 'cards' });
+  c.themes.forEach((t, i) => {
+    const card = el('article', '', { class: 'card' });
+    const frame = el('div', '', { class: 'card-frame' });
+    frame.append(cardArt(i, 'Line drawing for ' + t.title));
+    card.append(frame, el('h3', t.title), el('p', t.text));
+    grid.append(card);
   });
-}
+  themes.append(grid);
+  main.append(themes);
 
-export { renderHeader };
+  const archive = section('archive-title', 'archive');
+  const box = el('div', '', { class: 'archive-box' });
+  box.append(el('p', c.archiveEyebrow, { class: 'eyebrow' }));
+  box.append(el('h2', c.archiveHeading, { id: 'archive-title' }));
+  box.append(el('p', c.archiveText, { class: 'lead' }));
+  box.append(link(c.galleryLabel, c.galleryHref, 'button'));
+  archive.append(box);
+  main.append(archive);
+
+  root.append(main);
+}

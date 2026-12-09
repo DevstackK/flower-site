@@ -16,22 +16,25 @@ ul { padding-left: 20px; }
 li { margin: 6px 0; }
 
 /* Written by the harness from the approved design brief. Story CSS may use these variables. */
+@font-face { font-family: "Libre Caslon Text"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/libre-caslon-text-400.woff2) format("woff2"); }
+@font-face { font-family: "DM Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url(/fonts/dm-sans-400.woff2) format("woff2"); }
+@font-face { font-family: "DM Sans"; font-style: normal; font-weight: 500; font-display: swap; src: url(/fonts/dm-sans-400.woff2) format("woff2"); }
 :root {
   --error: #ba1a1a;
-  --primary: #4d6151;
+  --primary: #334b3f;
   --surface: #f5fbf6;
-  --tertiary: #70564c;
-  --secondary: #825244;
+  --tertiary: #5d3e3d;
+  --secondary: #8f4c37;
   --background: #f5fbf6;
   --on-primary: #ffffff;
   --on-surface: #171d1a;
   --on-background: #171d1a;
-  --outline-variant: #c3c8c1;
-  --primary-container: #667969;
+  --outline-variant: #c2c8c2;
+  --primary-container: #4a6356;
   --surface-container: #e9efea;
-  --on-surface-variant: #434843;
+  --on-surface-variant: #424844;
   --surface-container-high: #e4eae5;
-  --font-headline: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-headline: "Libre Caslon Text", Georgia, "Times New Roman", serif;
   --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   --radius: 4px;
   --space-gutter: 1.5rem;
@@ -42,18 +45,27 @@ li { margin: 6px 0; }
   --space-xl: 4rem;
   --space-xs: 0.25rem;
   --ink: #171d1a;
-  --muted: #434843;
-  --line: #c3c8c1;
-  --accent: #4d6151;
+  --muted: #424844;
+  --line: #c2c8c2;
+  --accent: #334b3f;
 }
 body { font-family: var(--font-body); background: #f5fbf6; color: var(--ink); }
 body { font-size: 16px; line-height: 26px; font-weight: 400; }
 h1, h2, h3 { font-family: var(--font-headline); letter-spacing: -0.01em; }
 h1 { font-size: 40px; line-height: 48px; font-weight: 400; }
 h2 { font-size: 28px; line-height: 36px; font-weight: 400; }
-h3 { font-size: 22px; line-height: 30px; font-weight: 500; }
+h3 { font-size: 22px; line-height: 30px; font-weight: 400; }
 main { max-width: 1120px; }
 a { color: var(--accent); }
+img, svg { max-width: 100%; height: auto; }
+.site-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; max-width: 1120px; margin: 0 auto; padding: 20px 16px; border-bottom: 1px solid var(--line); }
+.site-header .brand { font-family: var(--font-headline); font-size: 1.75rem; color: var(--ink); text-decoration: none; }
+.site-header ul, .site-footer ul { display: flex; gap: 24px; list-style: none; margin: 0; padding: 0; }
+.site-header nav a, .site-footer nav a { color: var(--muted); text-decoration: none; padding: 6px 0; }
+.site-header nav a[aria-current=page] { color: var(--ink); border-bottom: 2px solid var(--accent); }
+.site-header nav, .site-footer nav { border: 0; padding: 0; }
+.site-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; max-width: 1120px; margin: 48px auto 0; padding: 24px 16px; border-top: 1px solid var(--line); color: var(--muted); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 nav { border-bottom: 1px solid var(--line); }
 button { background: var(--accent); color: #ffffff; border-radius: var(--radius); }
 input, select, textarea { border-radius: var(--radius); }

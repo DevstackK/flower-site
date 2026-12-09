@@ -1,88 +1,121 @@
-import { getFlowers, validateFlower, captionFor, petalAngles } from './s3_flowers.js';
+import { ITEMS, MIN_WIDTH, MAX_WIDTH, columnsForWidth, layoutName, parseWidth, filterItems, categoriesOf } from './s3_layout.js';
 
-const NS = 'http://www.w3.org/2000/svg';
-
-function svgEl(name, attrs) {
-  const el = document.createElementNS(NS, name);
-  for (const k of Object.keys(attrs)) el.setAttribute(k, String(attrs[k]));
-  return el;
+function el(tag, text, attrs) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (attrs) for (const k of Object.keys(attrs)) e.setAttribute(k, attrs[k]);
+  return e;
 }
 
-function drawFlower(flower) {
-  validateFlower(flower);
-  const caption = captionFor(flower);
-  const svg = svgEl('svg', { viewBox: '0 0 100 100', role: 'img', 'aria-label': caption, class: 'flower-svg' });
-  svg.appendChild(svgEl('line', { x1: 50, y1: 50, x2: 50, y2: 98, stroke: 'var(--on-surface-variant)', 'stroke-width': 2 }));
-  for (const a of petalAngles(flower.petals)) {
-    svg.appendChild(svgEl('ellipse', {
-      cx: 50, cy: 30, rx: 7, ry: 16, fill: flower.petalColor,
-      stroke: 'var(--outline-variant)', 'stroke-width': 0.5,
-      transform: 'rotate(' + a + ' 50 50)'
-    }));
+function flowerSvg(item) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', item.name + ' illustration');
+  svg.setAttribute('class', 's3-img');
+  for (let i = 0; i < 6; i++) {
+    const c = document.createElementNS(ns, 'circle');
+    c.setAttribute('cx', String(50 + 22 * Math.cos((i * Math.PI) / 3)));
+    c.setAttribute('cy', String(50 + 22 * Math.sin((i * Math.PI) / 3)));
+    c.setAttribute('r', '16');
+    c.setAttribute('fill', item.color);
+    svg.appendChild(c);
   }
-  svg.appendChild(svgEl('circle', { cx: 50, cy: 50, r: 9, fill: flower.centerColor }));
+  const mid = document.createElementNS(ns, 'circle');
+  mid.setAttribute('cx', '50');
+  mid.setAttribute('cy', '50');
+  mid.setAttribute('r', '9');
+  mid.setAttribute('fill', 'var(--surface)');
+  svg.appendChild(mid);
   return svg;
 }
 
-/**
- * Builds one captioned figure. If drawing fails, a text placeholder keeps the frame.
- * @param {object} flower flower description (see validateFlower).
- * @returns {HTMLElement} a figure element.
- */
-export function renderFigure(flower) {
-  const figure = document.createElement('figure');
-  figure.className = 'flower-figure';
-  const frame = document.createElement('div');
-  frame.className = 'flower-frame';
-  try {
-    frame.appendChild(drawFlower(flower));
-  } catch (e) {
-    const fb = document.createElement('div');
-    fb.className = 'flower-fallback';
-    fb.setAttribute('role', 'img');
-    fb.setAttribute('aria-label', 'Image unavailable');
-    fb.textContent = 'Image unavailable';
-    frame.appendChild(fb);
-  }
-  const cap = document.createElement('figcaption');
-  let text;
-  try {
-    text = captionFor(flower);
-  } catch (e) {
-    text = 'Untitled flower';
-  }
-  cap.textContent = text;
-  figure.appendChild(frame);
-  figure.appendChild(cap);
-  return figure;
-}
-
-/**
- * Builds the gallery page inside root.
- * @param {HTMLElement} root empty element.
- * @returns {void}
- */
 export function mount(root) {
-  const main = document.createElement('main');
-  main.className = 'gallery-page';
-  const h1 = document.createElement('h1');
-  h1.textContent = 'Flower gallery';
-  const intro = document.createElement('p');
-  intro.textContent = 'Browse a collection of flowers, each drawn in code.';
-  const flowers = getFlowers();
-  const status = document.createElement('p');
-  status.setAttribute('role', 'status');
-  status.textContent = 'Showing ' + flowers.length + ' flowers';
-  const list = document.createElement('ul');
-  list.className = 'gallery-grid';
-  for (const f of flowers) {
-    const li = document.createElement('li');
-    li.appendChild(renderFigure(f));
-    list.appendChild(li);
+  const page = el('main', '', { class: 's3-page' });
+  page.appendChild(el('h1', 'Flower gallery with responsive preview'));
+
+  let category = 'All';
+  let width = Math.min(Math.max(window.innerWidth || 375, MIN_WIDTH), 1280);
+
+  const filterBar = el('div', '', { role: 'group', 'aria-label': 'Filter by category', class: 's3-filters' });
+  page.appendChild(filterBar);
+
+  const field = el('div', '', { class: 's3-field' });
+  field.appendChild(el('label', 'Preview width (px)', { for: 's3-width' }));
+  const input = el('input', '', { id: 's3-width', type: 'number', min: String(MIN_WIDTH), max: String(MAX_WIDTH), step: '1', 'aria-describedby': 's3-error s3-status' });
+  field.appendChild(input);
+  const err = el('p', '', { id: 's3-error', role: 'alert', class: 's3-error' });
+  field.appendChild(err);
+  page.appendChild(field);
+
+  const presets = el('div', '', { role: 'group', 'aria-label': 'Width presets' });
+  [['Mobile 320px', 320], ['Tablet 768px', 768], ['Desktop 1280px', 1280]].forEach(([t, w]) => {
+    const b = el('button', t, { type: 'button' });
+    b.addEventListener('click', () => { clearError(); setWidth(w); });
+    presets.appendChild(b);
+  });
+  page.appendChild(presets);
+
+  const status = el('p', '', { id: 's3-status', role: 'status' });
+  page.appendChild(status);
+
+  const region = el('div', '', { role: 'region', 'aria-label': 'Gallery preview', tabindex: '0', class: 's3-region' });
+  const frame = el('div', '', { class: 's3-frame' });
+  const grid = el('ul', '', { class: 's3-grid' });
+  frame.appendChild(grid);
+  region.appendChild(frame);
+  page.appendChild(region);
+
+  function clearError() {
+    err.textContent = '';
+    input.removeAttribute('aria-invalid');
   }
-  main.appendChild(h1);
-  main.appendChild(intro);
-  main.appendChild(status);
-  main.appendChild(list);
-  root.appendChild(main);
+
+  function renderGrid() {
+    const cols = columnsForWidth(width);
+    frame.style.width = width + 'px';
+    grid.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+    grid.setAttribute('data-columns', String(cols));
+    grid.textContent = '';
+    filterItems(ITEMS, category).forEach((item) => {
+      const li = el('li', '', { class: 's3-item' });
+      const fig = el('figure', '');
+      fig.appendChild(flowerSvg(item));
+      fig.appendChild(el('figcaption', item.name));
+      li.appendChild(fig);
+      grid.appendChild(li);
+    });
+    status.textContent = 'Layout: ' + layoutName(width) + ', ' + cols + (cols === 1 ? ' column' : ' columns') + ' at ' + width + 'px. Showing ' + grid.children.length + ' flowers.';
+  }
+
+  function setWidth(w) {
+    width = w;
+    input.value = String(w);
+    renderGrid();
+  }
+
+  function renderFilters() {
+    filterBar.textContent = '';
+    ['All'].concat(categoriesOf(ITEMS)).forEach((c) => {
+      const b = el('button', c, { type: 'button', 'aria-pressed': String(c === category) });
+      b.addEventListener('click', () => { category = c; renderFilters(); renderGrid(); });
+      filterBar.appendChild(b);
+    });
+  }
+
+  input.addEventListener('change', () => {
+    try {
+      const w = parseWidth(input.value);
+      clearError();
+      setWidth(w);
+    } catch (e) {
+      err.textContent = 'Error: ' + e.message;
+      input.setAttribute('aria-invalid', 'true');
+    }
+  });
+
+  renderFilters();
+  setWidth(width);
+  root.appendChild(page);
 }
