@@ -1,0 +1,6 @@
+.gallery-page { font-family: sans-serif; max-width: 1200px; margin: 0 auto; padding: 1rem; }
+.gallery-page nav a { color: #0b4f9c; }
+.gallery-grid { display: grid; gap: 1rem; list-style: none; padding: 0; margin: 0; }
+.gallery-grid figure { margin: 0; }
+.flower-svg { display: block; width: 100%; height: auto; }
+.gallery-grid figcaption { text-align: center; font-weight: bold; padding: 0.5rem; color: #222; }
