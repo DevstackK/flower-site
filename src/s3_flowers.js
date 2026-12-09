@@ -1,44 +1,59 @@
+const COLOR_PATTERN = /^var\(--[a-z-]+\)$/;
+
+const FLOWERS = [
+  { id: 'rose', name: 'Rose', petals: 8, petalColor: 'var(--primary)', centerColor: 'var(--tertiary)' },
+  { id: 'daisy', name: 'Daisy', petals: 12, petalColor: 'var(--surface-container-high)', centerColor: 'var(--secondary)' },
+  { id: 'tulip', name: 'Tulip', petals: 6, petalColor: 'var(--error)', centerColor: 'var(--on-surface-variant)' },
+  { id: 'lavender', name: 'Lavender', petals: 5, petalColor: 'var(--secondary)', centerColor: 'var(--primary-container)' },
+  { id: 'sunflower', name: 'Sunflower', petals: 16, petalColor: 'var(--tertiary)', centerColor: 'var(--on-surface)' },
+  { id: 'peony', name: 'Peony', petals: 10, petalColor: 'var(--primary-container)', centerColor: 'var(--primary)' }
+];
+
 /**
- * Returns the list of flowers in the gallery.
- * @returns {{id:string,name:string,description:string,color:string,center:string}[]} new array of flower records; id is a lowercase slug, color and center are CSS hex colours.
- * Throws no errors.
+ * Returns the gallery flowers.
+ * @returns {Array<{id: string, name: string, petals: number, petalColor: string, centerColor: string}>} a fresh array of copies; colors are CSS var() strings.
+ * Throws nothing.
  */
 export function getFlowers() {
-  return [
-    { id: 'rose', name: 'Rose', description: 'A pink rose with layered round petals', color: '#e75480', center: '#8b1a3a' },
-    { id: 'sunflower', name: 'Sunflower', description: 'A yellow sunflower with a large brown centre', color: '#f9c80e', center: '#5c3a1e' },
-    { id: 'daisy', name: 'Daisy', description: 'A white daisy with a yellow centre', color: '#ffffff', center: '#f2b705' },
-    { id: 'tulip', name: 'Tulip', description: 'A red tulip with a cup-shaped bloom on a green stem', color: '#d62828', center: '#7a1010' },
-    { id: 'lavender', name: 'Lavender', description: 'A purple lavender spike with small blossoms', color: '#9b6bcc', center: '#5b3a8c' },
-    { id: 'violet', name: 'Violet', description: 'A blue violet with five rounded petals', color: '#4b6cc1', center: '#f5e663' }
-  ];
+  return FLOWERS.map((f) => ({ ...f }));
 }
 
 /**
- * Computes how many grid columns fit a viewport width.
- * @param {number} width viewport width in px, finite number >= 0
- * @returns {number} 1 (<600), 2 (<900), 3 (<1280), 4 otherwise
- * Throws TypeError if width is not a finite number or is negative.
+ * Checks that a flower description can be drawn.
+ * @param {{name: string, petals: number, petalColor: string, centerColor: string}} flower name non-empty string; petals integer 3..24; colors strings like 'var(--primary)'.
+ * @returns {true} when valid.
+ * @throws {TypeError} if flower is not an object.
+ * @throws {Error} if any field is invalid.
  */
-export function columnsForWidth(width) {
-  if (typeof width !== 'number' || !Number.isFinite(width) || width < 0) {
-    throw new TypeError('width must be a finite number >= 0');
-  }
-  if (width < 600) return 1;
-  if (width < 900) return 2;
-  if (width < 1280) return 3;
-  return 4;
+export function validateFlower(flower) {
+  if (flower === null || typeof flower !== 'object') throw new TypeError('Flower must be an object');
+  if (typeof flower.name !== 'string' || flower.name.trim() === '') throw new Error('Flower needs a name');
+  if (!Number.isInteger(flower.petals) || flower.petals < 3 || flower.petals > 24) throw new Error('Petals must be an integer from 3 to 24');
+  if (typeof flower.petalColor !== 'string' || !COLOR_PATTERN.test(flower.petalColor)) throw new Error('Invalid petal color');
+  if (typeof flower.centerColor !== 'string' || !COLOR_PATTERN.test(flower.centerColor)) throw new Error('Invalid center color');
+  return true;
 }
 
 /**
- * Builds the text alternative for a flower illustration.
- * @param {{name:string,description:string}} flower record with non-empty strings
- * @returns {string} text such as "Rose: A pink rose ..."
- * Throws TypeError if name or description is missing or empty.
+ * Single source for the caption text, also used as the image's accessible label.
+ * @param {{name: string}} flower object with a non-empty string name.
+ * @returns {string} the caption text (the trimmed name).
+ * @throws {Error} if the name is missing or empty.
  */
-export function altText(flower) {
-  if (!flower || typeof flower.name !== 'string' || !flower.name || typeof flower.description !== 'string' || !flower.description) {
-    throw new TypeError('flower needs name and description');
-  }
-  return flower.name + ': ' + flower.description;
+export function captionFor(flower) {
+  if (!flower || typeof flower.name !== 'string' || flower.name.trim() === '') throw new Error('Flower needs a name');
+  return flower.name.trim();
+}
+
+/**
+ * Evenly spaced petal rotation angles in degrees.
+ * @param {number} count integer 1..64.
+ * @returns {number[]} count angles starting at 0, step 360/count.
+ * @throws {Error} if count is not an integer in range.
+ */
+export function petalAngles(count) {
+  if (!Number.isInteger(count) || count < 1 || count > 64) throw new Error('Count must be an integer from 1 to 64');
+  const out = [];
+  for (let i = 0; i < count; i++) out.push((360 / count) * i);
+  return out;
 }

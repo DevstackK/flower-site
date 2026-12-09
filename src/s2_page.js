@@ -1,37 +1,41 @@
-import { SITE_NAME, getIntroduction, getTitle } from './s2_home.js';
+import { getNavLinks, getIntro } from './s2_home.js';
 
+/**
+ * Builds the home page inside the given element.
+ * @param {HTMLElement} root Empty element to fill.
+ * @returns {void}
+ */
 export function mount(root) {
-  const intro = getIntroduction(SITE_NAME);
-  document.title = getTitle(SITE_NAME);
-  if (document.documentElement && !document.documentElement.getAttribute('lang')) {
-    document.documentElement.setAttribute('lang', 'en');
-  }
+  const intro = getIntro();
+  const h1 = document.createElement('h1');
+  h1.textContent = intro.title;
+  root.appendChild(h1);
 
-  const header = document.createElement('header');
   const nav = document.createElement('nav');
   nav.setAttribute('aria-label', 'Main');
-  const link = document.createElement('a');
-  link.href = intro.galleryHref;
-  link.textContent = intro.galleryLinkText;
-  nav.appendChild(link);
-  header.appendChild(nav);
+  for (const l of getNavLinks()) {
+    const a = document.createElement('a');
+    a.textContent = l.label;
+    a.setAttribute('href', l.href);
+    nav.appendChild(a);
+  }
+  root.appendChild(nav);
 
   const main = document.createElement('main');
-  const h1 = document.createElement('h1');
-  h1.textContent = intro.heading;
-  main.appendChild(h1);
-  intro.paragraphs.forEach(function (t) {
+  for (const t of intro.paragraphs) {
     const p = document.createElement('p');
     p.textContent = t;
     main.appendChild(p);
-  });
-
-  const footer = document.createElement('footer');
-  const small = document.createElement('p');
-  small.textContent = SITE_NAME + ' - a static flower website.';
-  footer.appendChild(small);
-
-  root.appendChild(header);
+  }
+  const h2 = document.createElement('h2');
+  h2.textContent = 'Flowers to discover';
+  main.appendChild(h2);
+  const ul = document.createElement('ul');
+  for (const t of intro.highlights) {
+    const li = document.createElement('li');
+    li.textContent = t;
+    ul.appendChild(li);
+  }
+  main.appendChild(ul);
   root.appendChild(main);
-  root.appendChild(footer);
 }

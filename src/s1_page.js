@@ -1,75 +1,95 @@
-import { getNavItems, FOOTER_TEXT, VIEWPORT_CONTENT } from './s1_layout.js';
+import { renderPage, renderHeader, NAV_ITEMS } from './s1_layout.js';
 
-function ensureViewport() {
-  let m = document.head.querySelector('meta[name="viewport"]');
-  if (!m) {
-    m = document.createElement('meta');
-    m.setAttribute('name', 'viewport');
-    document.head.appendChild(m);
-  }
-  m.setAttribute('content', VIEWPORT_CONTENT);
+function headerOf(html) {
+  const m = html.match(/<header>[\s\S]*<\/header>/);
+  return m ? m[0] : '';
 }
 
-/**
- * Builds the shared layout preview page.
- * @param {HTMLElement} root - empty element to fill.
- * @returns {void}
- */
-export function mount(root) {
-  ensureViewport();
-  const wrap = document.createElement('div');
-  wrap.className = 'layout-wrap';
+function row(parent, text) {
+  const p = document.createElement('p');
+  p.textContent = text;
+  parent.appendChild(p);
+  return p;
+}
 
-  const header = document.createElement('header');
-  header.className = 'site-header';
-  const nav = document.createElement('nav');
-  nav.setAttribute('aria-label', 'Main');
-  const ul = document.createElement('ul');
+export function mount(root) {
+  const h1 = document.createElement('h1');
+  h1.textContent = 'Shared layout template preview';
+  root.appendChild(h1);
+
+  const form = document.createElement('div');
+  const tl = document.createElement('label');
+  tl.setAttribute('for', 's1-title');
+  tl.textContent = 'Page title';
+  const ti = document.createElement('input');
+  ti.id = 's1-title';
+  ti.type = 'text';
+  ti.value = 'Welcome';
+  const ll = document.createElement('label');
+  ll.setAttribute('for', 's1-lang');
+  ll.textContent = 'Document language';
+  const li = document.createElement('input');
+  li.id = 's1-lang';
+  li.type = 'text';
+  li.value = 'en';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = 'Build pages';
+  form.append(tl, ti, ll, li, btn);
+  root.appendChild(form);
+
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
+  root.appendChild(status);
+  const alert = document.createElement('p');
+  alert.setAttribute('role', 'alert');
+  root.appendChild(alert);
+  const out = document.createElement('div');
+  root.appendChild(out);
 
-  const main = document.createElement('main');
-  const h1 = document.createElement('h1');
-  h1.textContent = 'Shared site layout';
-  const intro = document.createElement('p');
-  intro.textContent = 'Choose which page to preview; the navigation marks the current page.';
-  const label = document.createElement('label');
-  label.setAttribute('for', 'layout-page');
-  label.textContent = 'Current page';
-  const select = document.createElement('select');
-  select.id = 'layout-page';
-  getNavItems('').forEach((i) => {
-    const o = document.createElement('option');
-    o.value = i.id;
-    o.textContent = i.label;
-    select.appendChild(o);
+  btn.addEventListener('click', () => {
+    out.textContent = '';
+    alert.textContent = '';
+    status.textContent = '';
+    try {
+      const pages = NAV_ITEMS.map((n) => renderPage({ id: n.id, title: ti.value + (n.id === 'gallery' ? ' gallery' : ''), body: 'Sample content', lang: li.value }));
+      pages.forEach((html, i) => {
+        const id = NAV_ITEMS[i].id;
+        const sec = document.createElement('section');
+        sec.setAttribute('aria-label', 'Built ' + id + ' page');
+        const h2 = document.createElement('h2');
+        h2.textContent = 'Built ' + id + ' page';
+        sec.appendChild(h2);
+        const lang = html.match(/<html lang="([^"]*)"/);
+        row(sec, 'html lang: ' + (lang ? lang[1] : 'none'));
+        row(sec, 'Landmarks: ' + ['header', 'nav', 'main', 'footer'].filter((t) => html.includes('<' + t)).join(', '));
+        const cur = html.match(/<a href="[^"]*" aria-current="page">([^<]*)<\/a>/);
+        row(sec, 'Current page: ' + (cur ? cur[1] : 'none'));
+        const pre = document.createElement('pre');
+        pre.textContent = html;
+        sec.appendChild(pre);
+        const nav = document.createElement('nav');
+        nav.setAttribute('aria-label', id + ' preview navigation');
+        const ul = document.createElement('ul');
+        NAV_ITEMS.forEach((item) => {
+          const l = document.createElement('li');
+          const a = document.createElement('a');
+          a.textContent = item.label;
+          a.setAttribute('href', item.href);
+          if (item.id === id) a.setAttribute('aria-current', 'page');
+          l.appendChild(a);
+          ul.appendChild(l);
+        });
+        nav.appendChild(ul);
+        sec.appendChild(nav);
+        out.appendChild(sec);
+      });
+      const same = headerOf(pages[0]).replace(/ aria-current="page"/g, '') === headerOf(pages[1]).replace(/ aria-current="page"/g, '');
+      status.textContent = same ? 'Home and gallery share the same header and navigation markup.' : 'Headers differ.';
+    } catch (e) {
+      alert.textContent = 'Error: ' + e.message;
+    }
   });
-
-  function renderNav() {
-    ul.textContent = '';
-    getNavItems(select.value).forEach((i) => {
-      const li = document.createElement('li');
-      const a = document.createElement('a');
-      a.href = i.href;
-      a.textContent = i.label;
-      if (i.current) a.setAttribute('aria-current', 'page');
-      li.appendChild(a);
-      ul.appendChild(li);
-    });
-    status.textContent = 'Previewing the ' + select.options[select.selectedIndex].textContent + ' page.';
-  }
-  select.addEventListener('change', renderNav);
-
-  nav.appendChild(ul);
-  header.appendChild(nav);
-  main.append(h1, intro, label, select, status);
-  const footer = document.createElement('footer');
-  footer.className = 'site-footer';
-  const fp = document.createElement('p');
-  fp.textContent = FOOTER_TEXT;
-  footer.appendChild(fp);
-
-  wrap.append(header, main, footer);
-  root.appendChild(wrap);
-  renderNav();
 }
+
+export { renderHeader };

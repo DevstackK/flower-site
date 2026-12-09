@@ -1,0 +1,8 @@
+*, *::before, *::after { box-sizing: border-box; }
+.s4-wrap { max-width: 1200px; margin: 0 auto; padding: var(--space-4, 1rem); overflow-wrap: anywhere; font-family: var(--font-body); color: var(--on-background); }
+.s4-wrap input { max-width: 100%; font-size: 1rem; margin: 0 var(--space-2, 0.5rem); }
+.s4-frame { max-width: 100%; margin: var(--space-4, 1rem) auto; padding: var(--space-4, 1rem); background: var(--surface-container); border: 1px solid var(--outline-variant); border-radius: var(--radius); }
+.s4-nav { display: flex; flex-wrap: wrap; gap: var(--space-4, 1rem); margin-bottom: var(--space-4, 1rem); }
+.s4-nav a { display: inline-block; min-height: 44px; padding: 0.6rem 0.5rem; font-size: 1rem; }
+.s4-grid { display: grid; gap: 1.5rem; list-style: none; margin: 0; padding: 0; }
+.s4-grid li { min-width: 0; padding: var(--space-4, 1rem); background: var(--surface-container-high); border-radius: var(--radius); font-size: 1rem; }

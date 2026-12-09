@@ -1,0 +1,4 @@
+.s7-page section { margin-bottom: var(--space-6, 2rem); }
+.s7-page pre { background: var(--surface-container); color: var(--on-surface); padding: var(--space-4, 1rem); border-radius: var(--radius); white-space: pre-wrap; overflow-wrap: anywhere; }
+.s7-page [role='alert'] { color: var(--error); }
+.s7-page label { display: block; color: var(--on-surface-variant); }

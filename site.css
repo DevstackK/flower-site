@@ -14,3 +14,47 @@ button { margin-top: 12px; padding: 8px 16px; font: inherit; border: 0; border-r
 .note { color: var(--muted); font-size: 0.9rem; }
 ul { padding-left: 20px; }
 li { margin: 6px 0; }
+
+/* Written by the harness from the approved design brief. Story CSS may use these variables. */
+:root {
+  --error: #ba1a1a;
+  --primary: #4d6151;
+  --surface: #f5fbf6;
+  --tertiary: #70564c;
+  --secondary: #825244;
+  --background: #f5fbf6;
+  --on-primary: #ffffff;
+  --on-surface: #171d1a;
+  --on-background: #171d1a;
+  --outline-variant: #c3c8c1;
+  --primary-container: #667969;
+  --surface-container: #e9efea;
+  --on-surface-variant: #434843;
+  --surface-container-high: #e4eae5;
+  --font-headline: "Newsreader", Georgia, "Times New Roman", serif;
+  --font-body: "DM Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --radius: 4px;
+  --space-gutter: 1.5rem;
+  --space-margin: 2rem;
+  --space-lg: 2rem;
+  --space-md: 1rem;
+  --space-sm: 0.5rem;
+  --space-xl: 4rem;
+  --space-xs: 0.25rem;
+  --ink: #171d1a;
+  --muted: #434843;
+  --line: #c3c8c1;
+  --accent: #4d6151;
+}
+body { font-family: var(--font-body); background: #f5fbf6; color: var(--ink); }
+body { font-size: 16px; line-height: 26px; font-weight: 400; }
+h1, h2, h3 { font-family: var(--font-headline); letter-spacing: -0.01em; }
+h1 { font-size: 40px; line-height: 48px; font-weight: 400; }
+h2 { font-size: 28px; line-height: 36px; font-weight: 400; }
+h3 { font-size: 22px; line-height: 30px; font-weight: 500; }
+main { max-width: 1120px; }
+a { color: var(--accent); }
+nav { border-bottom: 1px solid var(--line); }
+button { background: var(--accent); color: #ffffff; border-radius: var(--radius); }
+input, select, textarea { border-radius: var(--radius); }
+@media (max-width: 640px) { h1 { font-size: 28px; line-height: 36px; font-weight: 400; } }
