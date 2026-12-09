@@ -1,62 +1,80 @@
 import { describe, it, expect } from 'vitest';
-import { getNavItems, isSelfHosted, contrastRatio, NAV_LINKS } from '../src/s1_layout.js';
+import { renderPage, renderHeader, escapeHtml } from '../src/s1_layout.js';
 import { mount } from '../src/s1_page.js';
 
+function hdr(h) { return h.match(/<header>[\s\S]*<\/header>/)[0]; }
+
 describe('logic', () => {
-  it('marks only the matching link current', () => {
-    const items = getNavItems('gallery');
-    expect(items.filter((i) => i.current).map((i) => i.id)).toEqual(['gallery']);
-    expect(getNavItems('x').some((i) => i.current)).toBe(false);
-    expect(items.length).toBe(NAV_LINKS.length);
+  it('shares header markup apart from current marker', () => {
+    const a = hdr(renderPage({ id: 'home', title: 'A' })).replace(' aria-current="page"', '');
+    const b = hdr(renderPage({ id: 'gallery', title: 'B' })).replace(' aria-current="page"', '');
+    expect(a).toBe(b);
+    expect(a).toBe(renderHeader('none'));
   });
-  it('rejects non-string', () => {
-    expect(() => getNavItems(1)).toThrow(TypeError);
-    expect(() => isSelfHosted(null)).toThrow(TypeError);
+  it('sets aria-current on current page only', () => {
+    const h = renderHeader('gallery');
+    expect(h).toContain('<a href="gallery.html" aria-current="page">Gallery</a>');
+    expect(h.match(/aria-current/g).length).toBe(1);
   });
-  it('detects third-party URLs', () => {
-    expect(isSelfHosted('app.js')).toBe(true);
-    expect(isSelfHosted('/src/a.css')).toBe(true);
-    expect(isSelfHosted('https://cdn.example.com/a.js')).toBe(false);
-    expect(isSelfHosted('//cdn.example.com/a.js')).toBe(false);
+  it('has lang and landmarks', () => {
+    const h = renderPage({ id: 'home', title: 'T', lang: 'fr' });
+    expect(h).toContain('<html lang="fr">');
+    for (const t of ['<header>', '<nav', '<main>', '<footer>']) expect(h).toContain(t);
+    expect(renderPage({ id: 'home', title: 'T' })).toContain('<html lang="en">');
   });
-  it('computes contrast', () => {
-    expect(contrastRatio('#000000', '#ffffff')).toBeCloseTo(21, 0);
-    expect(contrastRatio('#ffffff', '#ffffff')).toBeCloseTo(1, 5);
-    expect(contrastRatio('#ffffff', '#1a1a1a')).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio('#1a1a1a', '#ffffff')).toBeGreaterThanOrEqual(4.5);
-    expect(() => contrastRatio('red', '#fff')).toThrow(TypeError);
+  it('escapes content', () => {
+    const h = renderPage({ id: 'home', title: '<script>alert(1)</script>', body: '"x" & <b>' });
+    expect(h).not.toContain('<script>');
+    expect(h).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(h).toContain('&quot;x&quot; &amp; &lt;b&gt;');
+    expect(escapeHtml(null)).toBe('');
+  });
+  it('throws on bad input', () => {
+    expect(() => renderPage(null)).toThrow();
+    expect(() => renderPage({ id: 'x', title: 'T' })).toThrow();
+    expect(() => renderPage({ id: 'home', title: ' ' })).toThrow();
+    expect(() => renderPage({ id: 'home', title: 'T', lang: '' })).toThrow();
   });
 });
 
 describe('page', () => {
-  it('renders h1, nav, footer, viewport meta', () => {
+  function setup() {
     const root = document.createElement('div');
     mount(root);
+    return root;
+  }
+  const click = (root) => Array.from(root.querySelectorAll('button')).find((b) => b.textContent === 'Build pages').click();
+  it('has h1 and labelled inputs', () => {
+    const root = setup();
     expect(root.querySelector('h1').textContent.length).toBeGreaterThan(0);
-    expect(root.querySelector('nav a[href="index.html"]')).not.toBeNull();
-    expect(root.querySelector('nav a[href="gallery.html"]')).not.toBeNull();
-    expect(root.querySelector('footer').textContent).toContain('Photo Gallery');
-    const metas = document.head.querySelectorAll('meta[name="viewport"]');
-    expect(metas.length).toBe(1);
-    expect(metas[0].getAttribute('content')).toContain('width=device-width');
+    expect(root.querySelector('label[for="s1-title"]')).not.toBeNull();
+    expect(root.querySelector('label[for="s1-lang"]')).not.toBeNull();
   });
-  it('sets aria-current on the chosen page and keeps same nav', () => {
-    const root = document.createElement('div');
-    mount(root);
-    const sel = root.querySelector('#layout-page');
-    expect(root.querySelector('label[for="layout-page"]').textContent).toBe('Current page');
-    expect(root.querySelector('a[aria-current="page"]').textContent).toBe('Home');
-    sel.value = 'gallery';
-    sel.dispatchEvent(new Event('change'));
-    const cur = root.querySelectorAll('a[aria-current="page"]');
-    expect(cur.length).toBe(1);
-    expect(cur[0].textContent).toBe('Gallery');
-    expect(root.querySelectorAll('nav a').length).toBe(2);
-    expect(root.querySelector('[role="status"]').textContent).toContain('Gallery');
+  it('builds pages and reports shared header, current page, lang', () => {
+    const root = setup();
+    click(root);
+    expect(root.querySelector('[role="status"]').textContent).toContain('share the same header');
+    expect(root.querySelectorAll('section').length).toBe(2);
+    expect(root.textContent).toContain('html lang: en');
+    expect(root.textContent).toContain('Current page: Gallery');
+    expect(root.textContent).toContain('header, nav, main, footer');
+    expect(root.querySelectorAll('a[aria-current="page"]').length).toBe(2);
   });
-  it('adds no third-party or script elements', () => {
-    const root = document.createElement('div');
-    mount(root);
-    expect(root.querySelector('script, link, iframe')).toBeNull();
+  it('shows escaped script text without executing', () => {
+    const root = setup();
+    root.querySelector('#s1-title').value = '<img src=x onerror=alert(1)>';
+    click(root);
+    expect(root.querySelector('img')).toBeNull();
+    expect(root.querySelector('pre').textContent).toContain('&lt;img');
+  });
+  it('shows an error for empty title or language', () => {
+    const root = setup();
+    root.querySelector('#s1-title').value = '';
+    click(root);
+    expect(root.querySelector('[role="alert"]').textContent).toContain('title');
+    root.querySelector('#s1-title').value = 'Ok';
+    root.querySelector('#s1-lang').value = '';
+    click(root);
+    expect(root.querySelector('[role="alert"]').textContent).toContain('lang');
   });
 });

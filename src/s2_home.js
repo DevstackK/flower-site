@@ -1,39 +1,28 @@
-export const SITE_NAME = 'Flower Garden';
-
+export const HOME_HREF = './';
 export const GALLERY_HREF = 'gallery.html';
 
-export const GALLERY_LINK_TEXT = 'Open the flower gallery';
-
 /**
- * Builds the introduction content of the home page.
- * @param {string} siteName Non-empty site name, e.g. 'Flower Garden'.
- * @returns {{heading: string, paragraphs: string[], galleryHref: string, galleryLinkText: string}} Content for the page.
- * @throws {TypeError} If siteName is not a non-empty string.
+ * Returns the site navigation links.
+ * @returns {{label: string, href: string}[]} Two links in order: Home, Gallery. Never throws.
  */
-export function getIntroduction(siteName) {
-  if (typeof siteName !== 'string' || siteName.trim() === '') {
-    throw new TypeError('siteName must be a non-empty string');
-  }
-  return {
-    heading: 'Welcome to ' + siteName,
-    paragraphs: [
-      siteName + ' is a website about flowers: their colours, shapes and the seasons in which they bloom.',
-      'Browse our gallery to discover roses, tulips, daisies and many more beautiful flowers.'
-    ],
-    galleryHref: GALLERY_HREF,
-    galleryLinkText: GALLERY_LINK_TEXT
-  };
+export function getNavLinks() {
+  return [
+    { label: 'Home', href: HOME_HREF },
+    { label: 'Gallery', href: GALLERY_HREF },
+  ];
 }
 
 /**
- * Builds the page title.
- * @param {string} siteName Non-empty site name.
- * @returns {string} Descriptive document title.
- * @throws {TypeError} If siteName is not a non-empty string.
+ * Returns the introductory content of the home page.
+ * @returns {{title: string, paragraphs: string[], highlights: string[]}} title is non-empty, paragraphs and highlights are non-empty arrays of non-empty strings. Never throws.
  */
-export function getTitle(siteName) {
-  if (typeof siteName !== 'string' || siteName.trim() === '') {
-    throw new TypeError('siteName must be a non-empty string');
-  }
-  return 'Home - ' + siteName + ' - flower introduction and gallery';
+export function getIntro() {
+  return {
+    title: 'Petal: a quiet home for flowers',
+    paragraphs: [
+      'Petal is a calm editorial site dedicated to the appreciation of flowers.',
+      'Slow down, look closely at petals, colour and form, and enjoy the unhurried beauty of the natural world.',
+    ],
+    highlights: ['Roses', 'Tulips', 'Peonies'],
+  };
 }

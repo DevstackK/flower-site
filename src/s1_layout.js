@@ -1,53 +1,51 @@
-export const NAV_LINKS = Object.freeze([
-  Object.freeze({ id: 'home', label: 'Home', href: 'index.html' }),
-  Object.freeze({ id: 'gallery', label: 'Gallery', href: 'gallery.html' })
-]);
-
-export const FOOTER_TEXT = '\u00a9 2024 Photo Gallery. All rights reserved.';
-
-export const VIEWPORT_CONTENT = 'width=device-width, initial-scale=1';
+export const SITE_NAME = 'Petal';
+export const DEFAULT_LANG = 'en';
+export const NAV_ITEMS = [
+  { id: 'home', label: 'Home', href: 'index.html' },
+  { id: 'gallery', label: 'Gallery', href: 'gallery.html' }
+];
 
 /**
- * Builds the navigation link model for a page.
- * @param {string} currentId - id of the current page; one of 'home' or 'gallery'. Any other string marks no link as current.
- * @returns {Array<{id:string,label:string,href:string,current:boolean}>} links in display order; current is true for the matching link.
- * @throws {TypeError} if currentId is not a string.
+ * Escape HTML special characters.
+ * @param {string} value any value; converted with String(); null/undefined become ''.
+ * @returns {string} escaped text safe for HTML text and attribute contexts.
  */
-export function getNavItems(currentId) {
-  if (typeof currentId !== 'string') throw new TypeError('currentId must be a string');
-  return NAV_LINKS.map((l) => ({ id: l.id, label: l.label, href: l.href, current: l.id === currentId }));
+export function escapeHtml(value) {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 /**
- * Checks that a URL is a local reference (not third-party).
- * @param {string} url - a URL or path string.
- * @returns {boolean} true when the URL is relative or protocol-free (no scheme and not starting with //), false otherwise.
- * @throws {TypeError} if url is not a string.
+ * Render the shared header with navigation.
+ * @param {string} currentId id of the current page: 'home' or 'gallery' (anything else marks none).
+ * @returns {string} header HTML; the current link has aria-current="page".
  */
-export function isSelfHosted(url) {
-  if (typeof url !== 'string') throw new TypeError('url must be a string');
-  const u = url.trim();
-  if (u.startsWith('//')) return false;
-  return !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(u);
+export function renderHeader(currentId) {
+  const links = NAV_ITEMS.map((item) => {
+    const cur = item.id === currentId ? ' aria-current="page"' : '';
+    return '<li><a href="' + escapeHtml(item.href) + '"' + cur + '>' + escapeHtml(item.label) + '</a></li>';
+  }).join('');
+  return '<header><p class="site-name">' + escapeHtml(SITE_NAME) + '</p><nav aria-label="Main"><ul>' + links + '</ul></nav></header>';
 }
 
 /**
- * Computes the WCAG contrast ratio between two colours.
- * @param {string} fg - colour as '#rrggbb'.
- * @param {string} bg - colour as '#rrggbb'.
- * @returns {number} contrast ratio from 1 to 21.
- * @throws {TypeError} if a colour is not in '#rrggbb' form.
+ * Render a full HTML page using the shared layout.
+ * @param {{id: string, title: string, body?: string, lang?: string}} page id is 'home' or 'gallery'; title is plain text (escaped); body is plain text (escaped); lang is a non-empty language tag, default 'en'.
+ * @returns {string} complete HTML document string.
+ * @throws {Error} if page is not an object, id is unknown, or title is not a non-empty string, or lang is empty.
  */
-export function contrastRatio(fg, bg) {
-  const lum = (c) => {
-    if (typeof c !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(c)) throw new TypeError('colour must be #rrggbb');
-    const ch = [1, 3, 5].map((i) => {
-      const v = parseInt(c.slice(i, i + 2), 16) / 255;
-      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-    });
-    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
-  };
-  const a = lum(fg);
-  const b = lum(bg);
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+export function renderPage(page) {
+  if (!page || typeof page !== 'object') throw new Error('page is required');
+  if (!NAV_ITEMS.some((i) => i.id === page.id)) throw new Error('unknown page id');
+  if (typeof page.title !== 'string' || page.title.trim() === '') throw new Error('title is required');
+  const lang = page.lang === undefined ? DEFAULT_LANG : page.lang;
+  if (typeof lang !== 'string' || lang.trim() === '') throw new Error('lang is required');
+  const title = escapeHtml(page.title);
+  return '<!DOCTYPE html><html lang="' + escapeHtml(lang) + '"><head><meta charset="utf-8"><title>' + title + ' - ' + escapeHtml(SITE_NAME) + '</title></head><body>' +
+    renderHeader(page.id) + '<main><h1>' + title + '</h1><p>' + escapeHtml(page.body || '') + '</p></main><footer><p>' + escapeHtml(SITE_NAME) + '</p></footer></body></html>';
 }
