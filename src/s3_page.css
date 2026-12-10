@@ -1,9 +1,13 @@
-.gallery-page { max-width: 1200px; margin: 0 auto; padding: var(--space-4, 2rem); }
-.gallery-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
-.gallery-grid li { min-width: 0; }
-.flower-figure { margin: 0; background: var(--surface-container); border-radius: var(--radius); padding: 1rem; overflow: hidden; }
-.flower-frame { aspect-ratio: 1 / 1; width: 100%; display: flex; align-items: center; justify-content: center; background: var(--surface); border-radius: var(--radius); overflow: hidden; }
-.flower-svg { width: 100%; height: 100%; display: block; }
-.flower-fallback { color: var(--on-surface-variant); text-align: center; padding: 1rem; }
-.flower-figure figcaption { margin-top: 0.75rem; font-family: var(--font-headline); color: var(--on-surface); text-align: center; overflow-wrap: anywhere; }
-@media (max-width: 639px) { .gallery-grid { grid-template-columns: 1fr; } }
+.s3-page { max-width: 1280px; margin: 0 auto; padding: var(--space-md, 1rem); box-sizing: border-box; overflow-wrap: anywhere; }
+.s3-filters, .s3-field { display: flex; flex-wrap: wrap; gap: var(--space-sm, 0.5rem); align-items: center; margin-bottom: var(--space-sm, 0.5rem); }
+.s3-page button, .s3-page input { max-width: 100%; }
+.s3-page button:focus-visible, .s3-page input:focus-visible, .s3-region:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.s3-page input[aria-invalid='true'] { border: 2px solid var(--error); }
+.s3-error { color: var(--error); font-weight: bold; margin: 0; }
+.s3-region { max-width: 100%; overflow-x: auto; border: 1px solid var(--outline-variant); }
+.s3-frame { box-sizing: border-box; padding: var(--space-md, 1rem); }
+.s3-grid { display: grid; gap: var(--space-md, 1rem); list-style: none; margin: 0; padding: 0; }
+.s3-item { min-width: 0; background: var(--surface-container); border-radius: var(--radius); padding: var(--space-sm, 0.5rem); }
+.s3-item figure { margin: 0; }
+.s3-img { display: block; width: 100%; height: auto; }
+.s3-item figcaption { text-align: center; color: var(--on-surface); }
